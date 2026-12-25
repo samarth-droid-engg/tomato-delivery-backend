@@ -2,6 +2,12 @@
 
 Node.js (Fastify), PostgreSQL (source of truth), Redis (geo index, BullMQ queue, pub/sub).
 
+**Live API:** https://tomato-delivery-backend-production.up.railway.app  
+**API docs:** https://tomato-delivery-backend-production.up.railway.app/docs  
+**Health check:** https://tomato-delivery-backend-production.up.railway.app/health
+
+The code and documentation were written with Claude (AI).
+
 ## Run
 
 ```bash
