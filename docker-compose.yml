@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgres://tomato:tomato@db:5432/tomato
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-compose-secret-change-me
+      WEBHOOK_SECRET: whsec_aiopen_r2_test
+      EVAL_MODE: "true"
+      ADMIN_EMAIL: admin@tomato.local
+      ADMIN_PASSWORD: change-me-please
+      # Read from your .env file (never commit it)
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: tomato, POSTGRES_PASSWORD: tomato, POSTGRES_DB: tomato }
+    ports: ["5432:5432"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U tomato"], interval: 3s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory-policy noeviction
+    ports: ["6379:6379"]
