@@ -9,7 +9,7 @@ import { hashPassword } from './auth.js';
 await migrate();
 if (config.adminEmail && config.adminPassword) {
   await query(
-    `INSERT INTO users (role, name, email, password_hash) VALUES ('admin','Admin',lower($1),$2) ON CONFLICT (email) DO NOTHING`,
+    `INSERT INTO users (role, name, email, password_hash) VALUES ('admin','Admin',lower($1),$2) ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash WHERE users.role = 'admin'`,
     [config.adminEmail, await hashPassword(config.adminPassword)],
   );
 }

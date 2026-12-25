@@ -21,4 +21,7 @@ export const config = {
   llm: { baseUrl: env.LLM_BASE_URL, apiKey: env.LLM_API_KEY, model: env.LLM_MODEL },
 };
 
-if (env.NODE_ENV === 'production' && !env.JWT_SECRET) throw new Error('JWT_SECRET is required in production');
+// The placeholder in .env.example is public: anyone could sign an admin token with it.
+if (env.NODE_ENV === 'production' && (!env.JWT_SECRET || env.JWT_SECRET === 'change-me-to-a-long-random-string')) {
+  throw new Error('Set JWT_SECRET to a long random value');
+}
