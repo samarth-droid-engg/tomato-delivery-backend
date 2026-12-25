@@ -204,3 +204,19 @@ test('LLM path does a tool call and rejects an invented status', async () => {
     config.llm.apiKey = undefined;
   }
 });
+
+test('behind two proxies, the limit follows the client IP, not the edge IP', async () => {
+  process.env.TRUST_PROXY = 'true';
+  const proxied = await buildApp({ logger: false });
+  const codes = [];
+  for (let i = 0; i < 25; i++) {
+    const res = await proxied.inject({ method: 'POST', url: '/api/auth/login',
+      payload: { email: 'no@x.com', password: 'wrongpass' },
+      remoteAddress: `10.0.0.${i}`, // the proxy connection changes every time
+      headers: { 'x-forwarded-for': '203.0.113.7' } });
+    codes.push(res.statusCode);
+  }
+  await proxied.close();
+  delete process.env.TRUST_PROXY;
+  assert.ok(codes.includes(429));
+});

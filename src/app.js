@@ -17,7 +17,9 @@ export async function buildApp({ logger = true } = {}) {
   const app = Fastify({
     logger: logger && { level: process.env.LOG_LEVEL || 'warn', redact: ['req.headers.authorization'],
       serializers: { req: (r) => ({ method: r.method, url: r.url.split('?')[0] }) } },
-    trustProxy: 1,
+    // TRUST_PROXY=true only where the edge overwrites X-Forwarded-For (Railway does);
+    // elsewhere a client could spoof it, so trust a single hop.
+    trustProxy: process.env.TRUST_PROXY === 'true' ? true : 1,
   });
 
   app.setErrorHandler((err, req, reply) => {
