@@ -34,19 +34,6 @@ export async function buildApp({ logger = true } = {}) {
 
   app.decorateRequest('user', null);
   app.addHook('onRequest', async (req) => { req.user = readToken(req); });
-    app.addHook("onRequest", async (req) => {
-      if (req.url !== "/api/auth/login") return;
-      req.log.warn(
-        {
-          trust: process.env.TRUST_PROXY,
-          ip: req.ip,
-          socket: req.socket.remoteAddress,
-          xff: req.headers["x-forwarded-for"],
-          xreal: req.headers["x-real-ip"],
-        },
-        "IPDEBUG",
-      );
-    });
 
   await app.register(swagger, {
     openapi: { info: { title: 'Tomato Live API', version: '1.0.0' },
