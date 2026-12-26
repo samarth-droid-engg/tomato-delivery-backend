@@ -6,13 +6,27 @@ Node.js (Fastify), PostgreSQL (source of truth), Redis (geo index, BullMQ queue,
 **API docs:** https://tomato-delivery-backend-production.up.railway.app/docs  
 **Health check:** https://tomato-delivery-backend-production.up.railway.app/health
 
-The code and documentation were written with Claude (AI).
+## Setup
 
-## Run
+With Docker:
 
 ```bash
 docker compose up --build          # API on :3000, OpenAPI docs on /docs
-npm ci && npm run simulate         # load test against it: 100 riders, 300 orders, 2 min
+```
+
+Without Docker (Node 22, PostgreSQL 16, Redis 7):
+
+```bash
+npm ci
+cp .env.example .env               # then edit the values
+node --env-file=.env src/server.js # the schema is created on boot
+```
+
+Check it, with the server running and `EVAL_MODE=true`:
+
+```bash
+npm run demo                       # one order, end to end
+npm run simulate                   # load test: 100 riders, 300 orders over 2 min
 ```
 
 Tests need Postgres and Redis. They use their own database (`tomato_test`) and Redis DB 15, and wipe only those.
@@ -22,17 +36,43 @@ Override with `TEST_DATABASE_URL` and `TEST_REDIS_URL`.
 docker compose up -d db redis && npm test
 ```
 
+## Test logins
+
+Password for all three: `DemoPass#2026`
+
+| Role | Email |
+|---|---|
+| customer | `demo.customer@tomato.test` |
+| restaurant | `demo.restaurant@tomato.test` |
+| rider | `demo.rider@tomato.test` |
+
+Log in with `POST /api/auth/login`, then send `Authorization: Bearer <token>`. To create these accounts on a
+new server: `node scripts/seed-demo.js <baseUrl>`, which also prints their ids.
+
+A rider gets offers only after sending a location, and counts as offline after 60 s without one.
+The admin account comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; its password is not published here.
+
+## Feature status
+
+| Feature | Status | Checked by |
+|---|---|---|
+| Auth and role checks | Done | tests |
+| Idempotent order creation | Done | tests, demo |
+| Order state machine and cancel rules | Done | tests, demo |
+| Signed payment webhook with replay protection | Done | tests, demo |
+| Dispatch, offer expiry, capacity limit | Done | tests, simulation |
+| Rider location and live tracking (SSE) | Done | location by demo; no automated test for the SSE stream |
+| ETA | Basic | straight-line estimate, no routing |
+| AI support with grounding check | Done | tests with a stubbed model; template fallback in demo |
+| Delay report and surge (admin) | Done | no automated test |
+| Order batching | Done | tests |
+| Rate limiting | Done | tests |
+| Replacing a rider who goes offline | Not built | |
+| Refunds, menu and server-side pricing | Not built | |
+
 ## Architecture
 
-```
-client -> Order API -> Postgres
-              |  status = READY
-              v
-        BullMQ queue -> dispatch worker -> offer (30 s TTL) -> rider accepts
-rider ping -> Redis GEO + PUBLISH rider:{id} -> SSE gateway -> customer
-```
-
-One deployable. Set `RUN_WORKER=false` to run API-only instances.
+Diagram, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## API
 
@@ -99,3 +139,13 @@ Without `LLM_*` settings the template is always used. Delay reasons are rule-bas
 - There is no menu service, so item prices come from the client. A real system must price on the server.
 - ETA uses straight-line distance × 1.3 at 20 km/h, not a routing engine.
 - A payment for a cancelled order is recorded but not refunded.
+
+## AI usage log
+
+Claude (AI) wrote the service code, tests and documentation.
+
+My part:
+- Chose to build on Node.js, deploy on Railway and use Groq for the LLM.
+-  Deployed the service and set the environment variables.
+-  Ran the demo against the live URL.
+-  Changes or decisions I asked for: Test the staging feature

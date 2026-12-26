@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "test": "node --test --test-concurrency=1",
     "simulate": "node scripts/simulate.js",
-    "demo": "node scripts/demo.js"
+    "demo": "node scripts/demo.js",
+    "seed": "node scripts/seed-demo.js"
   },
   "keywords": [],
   "author": "",
